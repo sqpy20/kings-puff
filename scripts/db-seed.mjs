@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
+import { buildProductReviews } from "./seed-reviews-data.mjs";
 
 function loadLocalEnv() {
   const cwd = process.cwd();
@@ -1351,114 +1352,56 @@ async function main() {
       );
     }
 
-    const reviewCountCheck = await client.query(
-      "SELECT COUNT(*)::int AS count FROM public.product_reviews",
-    );
-    if ((reviewCountCheck.rows[0]?.count ?? 0) === 0) {
-      const seedReviews = [
-        {
-          product_id: "momo-soda-lish",
-          author_name: "Callum T.",
-          author_email: "callum.t@example.co.uk",
-          rating: 5,
-          title: "Sharp fizzy grapefruit all day",
-          body: "Proper crisp raspberry and pink grapefruit soda profile without getting sickly after a couple of tanks. Arrived next morning to Manchester.",
-          status: "approved",
-          verified_purchase: true,
-          admin_reply: "Cheers Callum — glad Soda-lish landed quickly and hit the spot.",
-        },
-        {
-          product_id: "kuro-momo-fuji",
-          author_name: "Hannah B.",
-          author_email: "hannah.b@example.co.uk",
-          rating: 5,
-          title: "Clean 5mg white peach smoothness",
-          body: "Hard to find balanced 5mg nic salts in the UK that don't mute the apple finish. Super smooth on a 0.8 ohm pod.",
-          status: "approved",
-          verified_purchase: true,
-          admin_reply: "",
-        },
-        {
-          product_id: "momo-expod-pro-cola-gummy",
-          author_name: "Dev P.",
-          author_email: "dev.p@example.co.uk",
-          rating: 4,
-          title: "Tastes just like fizzy cola bottles",
-          body: "Consistent draw right down to the end of the 2 ml pod and zero leaking in my pocket. Great travel backup.",
-          status: "approved",
-          verified_purchase: false,
-          admin_reply: "",
-        },
-        {
-          product_id: "blue-raspberry-rings",
-          author_name: "Sophie W.",
-          author_email: "sophie.w@example.co.uk",
-          rating: 5,
-          title: "Accurate 10mg dosing per ring",
-          body: "Clearly labelled pack and genuinely even potency across every ring. Easy to halve when you want a lighter evening.",
-          status: "approved",
-          verified_purchase: true,
-          admin_reply: "Thanks Sophie! Clear piece-by-piece dosing is a priority across our whole gummies line.",
-        },
-        {
-          product_id: "og-kush-reserve",
-          author_name: "Liam K.",
-          author_email: "liam.k@example.co.uk",
-          rating: 5,
-          title: "Loud pine aroma straight out the pouch",
-          body: "Dense cure with fresh pine and citrus terpenes. Packed tight and dispatched the same afternoon before 2PM.",
-          status: "approved",
-          verified_purchase: true,
-          admin_reply: "",
-        },
-        {
-          product_id: "purple-kush",
-          author_name: "Maya R.",
-          author_email: "maya.r@example.co.uk",
-          rating: 5,
-          title: "Rich grape earthiness & heavy frost",
-          body: "Trim is spot on and the 26% batch hits with deep sweet grape notes and a smooth finish.",
-          status: "approved",
-          verified_purchase: false,
-          admin_reply: "",
-        },
-        {
-          product_id: "lemon-kush",
-          author_name: "Owen D.",
-          author_email: "owen.d@example.co.uk",
-          rating: 4,
-          title: "Zesty daytime 7g bag",
-          body: "Bright lemon rind smell right as you break a nug open. Great value 7 g pouch.",
-          status: "pending",
-          verified_purchase: true,
-          admin_reply: "",
-        },
-      ];
+    const existingProductsRes = await client.query(`
+      SELECT id, name, category_slug, meta, details
+      FROM public.products
+      ORDER BY sort_order ASC, created_at ASC
+    `);
+    const existingReviewsRes = await client.query(`
+      SELECT product_id, author_name, status
+      FROM public.product_reviews
+    `);
 
-      for (const r of seedReviews) {
-        await client.query(
-          `INSERT INTO public.product_reviews (
-             product_id, author_name, author_email, rating, title, body,
-             status, verified_purchase, admin_reply, admin_replied_at
-           )
-           SELECT
-             p.id, $2, $3, $4, $5, $6,
-             $7, $8, $9, CASE WHEN $9 <> '' THEN NOW() ELSE NULL END
-           FROM public.products p
-           WHERE p.id = $1`,
-          [
-            r.product_id,
-            r.author_name,
-            r.author_email,
-            r.rating,
-            r.title,
-            r.body,
-            r.status,
-            r.verified_purchase,
-            r.admin_reply,
-          ],
-        );
-      }
+    const existingAuthorSet = new Set(
+      existingReviewsRes.rows.map(
+        (r) => `${r.product_id}::${r.author_name.toLowerCase()}`,
+      ),
+    );
+    const seedReviews = buildProductReviews(existingProductsRes.rows);
+
+    for (const r of seedReviews) {
+      const key = `${r.product_id}::${r.author_name.toLowerCase()}`;
+      if (existingAuthorSet.has(key)) continue;
+
+      const daysAgo = Number.isInteger(r.daysAgo) ? r.daysAgo : 15;
+      await client.query(
+        `INSERT INTO public.product_reviews (
+           product_id, author_name, author_email, rating, title, body,
+           status, verified_purchase, admin_reply, admin_replied_at,
+           created_at, updated_at
+         )
+         SELECT
+           p.id, $2, $3, $4, $5, $6,
+           $7, $8, $9,
+           CASE WHEN $9 <> '' THEN NOW() - ($10::int * INTERVAL '1 day') ELSE NULL END,
+           NOW() - ($10::int * INTERVAL '1 day'),
+           NOW() - ($10::int * INTERVAL '1 day')
+         FROM public.products p
+         WHERE p.id = $1`,
+        [
+          r.product_id,
+          r.author_name,
+          r.author_email,
+          r.rating,
+          r.title,
+          r.body,
+          r.status,
+          r.verified_purchase,
+          r.admin_reply,
+          daysAgo,
+        ],
+      );
+      existingAuthorSet.add(key);
     }
 
     await client.query("COMMIT");
@@ -1469,7 +1412,9 @@ async function main() {
         (SELECT COUNT(*)::int FROM public.products) AS product_count,
         (SELECT COUNT(*)::int FROM public.admin_roles) AS role_count,
         (SELECT COUNT(*)::int FROM public.admin_user_roles) AS user_role_count,
-        (SELECT COUNT(*)::int FROM public.product_reviews) AS review_count
+        (SELECT COUNT(*)::int FROM public.product_reviews) AS review_count,
+        (SELECT COUNT(*)::int FROM public.product_reviews WHERE status = 'approved') AS approved_review_count,
+        (SELECT COUNT(*)::int FROM public.product_reviews WHERE status = 'pending') AS pending_review_count
     `);
     console.log("Database schema & seed ready:", counts.rows[0]);
   } catch (err) {

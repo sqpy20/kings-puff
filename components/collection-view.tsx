@@ -73,7 +73,7 @@ export default function CollectionView({
 
         <ProductReviews
           id="reviews"
-          products={list}
+          reviewableProducts={list.map((p) => ({ id: p.id, name: p.name }))}
           categoryLabel={category?.label}
           reviews={reviews}
           summary={reviewSummary}

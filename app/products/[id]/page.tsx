@@ -5,7 +5,12 @@ import Footer from "@/components/footer";
 import JsonLd from "@/components/json-ld";
 import Nav from "@/components/nav";
 import ProductDetail from "@/components/product-detail";
-import { getCatalogBySlug, getProductById, getProducts } from "@/lib/catalog-data";
+import {
+  getCatalogBySlug,
+  getProductById,
+  getProducts,
+  getRelatedProducts,
+} from "@/lib/catalog-data";
 import { getApprovedReviewsByProduct } from "@/lib/reviews-data";
 import {
   breadcrumbJsonLd,
@@ -63,18 +68,11 @@ async function ProductContent({ params }: Props) {
   const product = await getProductById((await params).id);
   if (!product) notFound();
 
-  const [category, allProducts, reviewData] = await Promise.all([
+  const [category, related, reviewData] = await Promise.all([
     getCatalogBySlug(product.category),
-    getProducts(),
+    getRelatedProducts(product.id, product.category, 4),
     getApprovedReviewsByProduct(product.id),
   ]);
-
-  const related = [
-    ...allProducts.filter(
-      (p) => p.category === product.category && p.id !== product.id,
-    ),
-    ...allProducts.filter((p) => p.category !== product.category),
-  ].slice(0, 4);
 
   return (
     <>

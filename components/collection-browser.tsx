@@ -254,8 +254,13 @@ export default function CollectionBrowser({
         </div>
       ) : (
         <ul className="mt-6 grid grid-cols-2 gap-4 lg:mt-[32px] lg:grid-cols-4 lg:gap-5 xl:gap-[26px]">
-          {shown.map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {shown.map((p, index) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              priority={index === 0}
+              eager={index === 1}
+            />
           ))}
         </ul>
       )}

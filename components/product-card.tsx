@@ -21,10 +21,14 @@ export function ProductArt({
   product,
   sizes = "(min-width: 1024px) 25vw, 50vw",
   className = "object-cover",
+  priority = false,
+  eager = false,
 }: {
   product: Product;
   sizes?: string;
   className?: string;
+  priority?: boolean;
+  eager?: boolean;
 }) {
   return (
     <Image
@@ -32,6 +36,9 @@ export function ProductArt({
       alt={product.name}
       fill
       sizes={sizes}
+      preload={priority}
+      loading={priority || eager ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       unoptimized={!isOptimizableImage(product.image)}
       className={className}
     />
@@ -41,10 +48,14 @@ export function ProductArt({
 export default function ProductCard({
   product,
   meta = product.meta,
+  priority = false,
+  eager = false,
 }: {
   product: Product;
   /** Override the catalogue text, e.g. to prefix the category name. */
   meta?: string;
+  priority?: boolean;
+  eager?: boolean;
 }) {
   const color = product.categoryColor ?? "pink";
   const href = `/products/${product.id}`;
@@ -62,6 +73,8 @@ export default function ProductCard({
         )}
         <ProductArt
           product={product}
+          priority={priority}
+          eager={eager}
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>

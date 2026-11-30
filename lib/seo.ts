@@ -162,7 +162,7 @@ export function organizationJsonLd(): Record<string, unknown> {
       name: "United Kingdom",
     },
     currenciesAccepted: "GBP",
-    priceRange: "£4.99 - £60.00",
+    priceRange: "£4.99 - £1650.00",
     hasMerchantReturnPolicy: {
       "@type": "MerchantReturnPolicy",
       applicableCountry: "GB",
@@ -266,8 +266,8 @@ export function productJsonLd(
             "@type": "AggregateRating",
             ratingValue: averageRating.toFixed(1),
             reviewCount,
-            bestRating: "5",
-            worstRating: "1",
+            bestRating: 5,
+            worstRating: 1,
           },
         }
       : {}),
@@ -284,9 +284,9 @@ export function productJsonLd(
             reviewBody: item.body,
             reviewRating: {
               "@type": "Rating",
-              ratingValue: String(item.rating),
-              bestRating: "5",
-              worstRating: "1",
+              ratingValue: item.rating,
+              bestRating: 5,
+              worstRating: 1,
             },
           })),
         }

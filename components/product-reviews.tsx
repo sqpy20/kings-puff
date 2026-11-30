@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, useMemo, useState } from "react";
-import type { Product } from "@/lib/catalog";
 import { isOptimizableImage } from "@/lib/media";
 import {
   type PublicReview,
@@ -28,7 +27,7 @@ type ProductReviewsProps = {
   productId?: string;
   productName?: string;
   /** Defined on catalog / collection pages (`/shop`, `/shop/[category]`). */
-  products?: Product[];
+  reviewableProducts?: { id: string; name: string }[];
   categoryLabel?: string;
 };
 
@@ -38,7 +37,7 @@ export default function ProductReviews({
   summary,
   productId,
   productName,
-  products = [],
+  reviewableProducts = [],
   categoryLabel,
 }: ProductReviewsProps) {
   const isSingleProduct = Boolean(productId);
@@ -47,7 +46,7 @@ export default function ProductReviews({
   const [formOpen, setFormOpen] = useState(false);
 
   const [targetProductId, setTargetProductId] = useState(
-    productId ?? products[0]?.id ?? "",
+    productId ?? reviewableProducts[0]?.id ?? "",
   );
   const [rating, setRating] = useState<RatingStar>(5);
   const [authorName, setAuthorName] = useState("");
@@ -285,7 +284,7 @@ export default function ProductReviews({
               />
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {!isSingleProduct && products.length > 0 && (
+                {!isSingleProduct && reviewableProducts.length > 0 && (
                   <label className="block sm:col-span-2">
                     <span className="text-xs font-extrabold tracking-[0.06em] uppercase">
                       Product *
@@ -296,7 +295,7 @@ export default function ProductReviews({
                       onChange={(e) => setTargetProductId(e.target.value)}
                       className={fieldCls}
                     >
-                      {products.map((p) => (
+                      {reviewableProducts.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>
@@ -425,71 +424,73 @@ export default function ProductReviews({
                   key={review.id}
                   className="rounded-[22px] border-2 border-ink/15 bg-cream/55 p-5"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StarRating rating={review.rating} size="sm" />
-                        <span className="text-sm font-extrabold">
-                          {review.authorName}
-                        </span>
-                        {review.verifiedPurchase && (
-                          <span className="inline-flex h-5 items-center rounded-full border border-ink bg-teal px-2 text-[10px] font-extrabold tracking-[0.06em] text-ink uppercase">
-                            Verified buyer
+                  <article>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StarRating rating={review.rating} size="sm" />
+                          <span className="text-sm font-extrabold">
+                            {review.authorName}
                           </span>
+                          {review.verifiedPurchase && (
+                            <span className="inline-flex h-5 items-center rounded-full border border-ink bg-teal px-2 text-[10px] font-extrabold tracking-[0.06em] text-ink uppercase">
+                              Verified buyer
+                            </span>
+                          )}
+                        </div>
+                        {review.title && (
+                          <h3 className="mt-2 text-base font-extrabold leading-snug">
+                            {review.title}
+                          </h3>
                         )}
                       </div>
-                      {review.title && (
-                        <h3 className="mt-2 text-base font-extrabold leading-snug">
-                          {review.title}
-                        </h3>
-                      )}
+
+                      <time
+                        dateTime={review.createdAt}
+                        className="text-xs font-semibold text-ink/65"
+                      >
+                        {formatReviewDate(review.createdAt)}
+                      </time>
                     </div>
 
-                    <time
-                      dateTime={review.createdAt}
-                      className="text-xs font-semibold text-ink/65"
-                    >
-                      {formatReviewDate(review.createdAt)}
-                    </time>
-                  </div>
-
-                  {!isSingleProduct && review.productId && (
-                    <Link
-                      href={`/products/${review.productId}`}
-                      className="mt-3 inline-flex items-center gap-2.5 rounded-xl border border-ink/20 bg-white px-2.5 py-1.5 text-xs font-bold hover:bg-lime"
-                    >
-                      {review.productImage && (
-                        <span className="relative size-6 shrink-0 overflow-hidden rounded-md border border-ink bg-cream">
-                          <Image
-                            src={review.productImage}
-                            alt={review.productName}
-                            fill
-                            sizes="24px"
-                            unoptimized={!isOptimizableImage(review.productImage)}
-                            className="object-cover"
-                          />
+                    {!isSingleProduct && review.productId && (
+                      <Link
+                        href={`/products/${review.productId}`}
+                        className="mt-3 inline-flex items-center gap-2.5 rounded-xl border border-ink/20 bg-white px-2.5 py-1.5 text-xs font-bold hover:bg-lime"
+                      >
+                        {review.productImage && (
+                          <span className="relative size-6 shrink-0 overflow-hidden rounded-md border border-ink bg-cream">
+                            <Image
+                              src={review.productImage}
+                              alt={review.productName}
+                              fill
+                              sizes="24px"
+                              unoptimized={!isOptimizableImage(review.productImage)}
+                              className="object-cover"
+                            />
+                          </span>
+                        )}
+                        <span className="underline underline-offset-2">
+                          {review.productName}
                         </span>
-                      )}
-                      <span className="underline underline-offset-2">
-                        {review.productName}
-                      </span>
-                    </Link>
-                  )}
+                      </Link>
+                    )}
 
-                  <p className="mt-3 text-[15px] leading-6 text-ink/90">
-                    {review.body}
-                  </p>
+                    <p className="mt-3 text-[15px] leading-6 text-ink/90">
+                      {review.body}
+                    </p>
 
-                  {review.adminReply && (
-                    <div className="mt-4 rounded-2xl border-l-4 border-purple bg-white px-4 py-3 text-sm">
-                      <p className="text-[11px] font-extrabold tracking-[0.08em] text-purple uppercase">
-                        Momo Eliquid team reply
-                      </p>
-                      <p className="mt-1 leading-6 text-ink/85">
-                        {review.adminReply}
-                      </p>
-                    </div>
-                  )}
+                    {review.adminReply && (
+                      <div className="mt-4 rounded-2xl border-l-4 border-purple bg-white px-4 py-3 text-sm">
+                        <p className="text-[11px] font-extrabold tracking-[0.08em] text-purple uppercase">
+                          Momo Eliquid team reply
+                        </p>
+                        <p className="mt-1 leading-6 text-ink/85">
+                          {review.adminReply}
+                        </p>
+                      </div>
+                    )}
+                  </article>
                 </li>
               ))}
             </ul>

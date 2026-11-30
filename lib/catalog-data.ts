@@ -259,6 +259,28 @@ export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
   return res.rows.map(mapProductRow);
 }
 
+/** Cached public read of related products prioritizing the same collection. */
+export async function getRelatedProducts(
+  productId: string,
+  categorySlug: string,
+  limit = 4,
+): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("products", "reviews", `catalog:${categorySlug}`);
+
+  const safeLimit = Math.max(1, Math.min(12, Math.trunc(limit)));
+  const db = getPool();
+  const res = await db.query<ProductRow>(
+    `${PRODUCT_SELECT}
+     WHERE p.active = true AND p.id <> $1
+     ORDER BY (p.category_slug = $2) DESC, p.featured DESC, p.sort_order ASC, p.created_at ASC
+     LIMIT $3`,
+    [productId, categorySlug, safeLimit],
+  );
+  return res.rows.map(mapProductRow);
+}
+
 /** Invalidates Next.js cache tags and storefront routes after catalog/product mutations. */
 export function revalidateCatalogCache(target?: {
   catalogSlug?: string;

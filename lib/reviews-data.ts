@@ -159,10 +159,10 @@ export async function getApprovedReviewsByProduct(
   return { reviews, summary: buildSummary(reviews) };
 }
 
-/** Cached read of approved public reviews across all products or one category collection. */
+/** Cached read of top approved public reviews + aggregate summary for all products or one collection. */
 export async function getApprovedReviewsForCollection(
   categorySlug?: string,
-  limit = 24,
+  limit = 12,
 ): Promise<{ reviews: PublicReview[]; summary: ReviewSummary }> {
   "use cache";
   cacheLife("minutes");
@@ -170,23 +170,88 @@ export async function getApprovedReviewsForCollection(
 
   const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
   const db = getPool();
-  const res = categorySlug
-    ? await db.query<ReviewRow>(
-        `${REVIEW_SELECT}
-         WHERE r.status = 'approved' AND p.active = true AND p.category_slug = $1
-         ORDER BY r.verified_purchase DESC, r.created_at DESC`,
+
+  const statsQuery = categorySlug
+    ? db.query<{
+        review_count: number;
+        average_rating: number | string;
+        r1: number;
+        r2: number;
+        r3: number;
+        r4: number;
+        r5: number;
+      }>(
+        `SELECT
+           COUNT(*)::int AS review_count,
+           COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0)::float AS average_rating,
+           COUNT(*) FILTER (WHERE r.rating = 1)::int AS r1,
+           COUNT(*) FILTER (WHERE r.rating = 2)::int AS r2,
+           COUNT(*) FILTER (WHERE r.rating = 3)::int AS r3,
+           COUNT(*) FILTER (WHERE r.rating = 4)::int AS r4,
+           COUNT(*) FILTER (WHERE r.rating = 5)::int AS r5
+         FROM public.product_reviews r
+         INNER JOIN public.products p ON p.id = r.product_id
+         WHERE r.status = 'approved' AND p.active = true AND p.category_slug = $1`,
         [categorySlug],
       )
-    : await db.query<ReviewRow>(
-        `${REVIEW_SELECT}
-         WHERE r.status = 'approved' AND p.active = true
-         ORDER BY r.verified_purchase DESC, r.created_at DESC`,
+    : db.query<{
+        review_count: number;
+        average_rating: number | string;
+        r1: number;
+        r2: number;
+        r3: number;
+        r4: number;
+        r5: number;
+      }>(
+        `SELECT
+           COUNT(*)::int AS review_count,
+           COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0)::float AS average_rating,
+           COUNT(*) FILTER (WHERE r.rating = 1)::int AS r1,
+           COUNT(*) FILTER (WHERE r.rating = 2)::int AS r2,
+           COUNT(*) FILTER (WHERE r.rating = 3)::int AS r3,
+           COUNT(*) FILTER (WHERE r.rating = 4)::int AS r4,
+           COUNT(*) FILTER (WHERE r.rating = 5)::int AS r5
+         FROM public.product_reviews r
+         INNER JOIN public.products p ON p.id = r.product_id
+         WHERE r.status = 'approved' AND p.active = true`,
       );
 
-  const allReviews = res.rows.map(mapPublicReview);
+  const listQuery = categorySlug
+    ? db.query<ReviewRow>(
+        `${REVIEW_SELECT}
+         WHERE r.status = 'approved' AND p.active = true AND p.category_slug = $1
+         ORDER BY r.verified_purchase DESC, r.created_at DESC
+         LIMIT $2`,
+        [categorySlug, safeLimit],
+      )
+    : db.query<ReviewRow>(
+        `${REVIEW_SELECT}
+         WHERE r.status = 'approved' AND p.active = true
+         ORDER BY r.verified_purchase DESC, r.created_at DESC
+         LIMIT $1`,
+        [safeLimit],
+      );
+
+  const [statsRes, listRes] = await Promise.all([statsQuery, listQuery]);
+  const stat = statsRes.rows[0];
+  const reviewCount = Number(stat?.review_count ?? 0);
+
   return {
-    reviews: allReviews.slice(0, safeLimit),
-    summary: buildSummary(allReviews),
+    reviews: listRes.rows.map(mapPublicReview),
+    summary:
+      reviewCount === 0
+        ? emptyReviewSummary()
+        : {
+            averageRating: Number(stat?.average_rating ?? 0),
+            reviewCount,
+            distribution: {
+              1: Number(stat?.r1 ?? 0),
+              2: Number(stat?.r2 ?? 0),
+              3: Number(stat?.r3 ?? 0),
+              4: Number(stat?.r4 ?? 0),
+              5: Number(stat?.r5 ?? 0),
+            },
+          },
   };
 }
 
