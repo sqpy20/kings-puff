@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import CollectionView from "@/components/collection-view";
 import JsonLd from "@/components/json-ld";
 import { getCatalogs, getProducts } from "@/lib/catalog-data";
+import { getApprovedReviewsForCollection } from "@/lib/reviews-data";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -23,9 +24,10 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function ShopPage() {
-  const [categories, products] = await Promise.all([
+  const [categories, products, reviewData] = await Promise.all([
     getCatalogs(),
     getProducts(),
+    getApprovedReviewsForCollection(),
   ]);
 
   return (
@@ -39,7 +41,12 @@ export default async function ShopPage() {
           ]),
         ]}
       />
-      <CollectionView categories={categories} products={products} />
+      <CollectionView
+        categories={categories}
+        products={products}
+        reviews={reviewData.reviews}
+        reviewSummary={reviewData.summary}
+      />
     </>
   );
 }

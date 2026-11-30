@@ -15,6 +15,7 @@ import {
 } from "./payment";
 import {
   SITE_DESCRIPTION,
+  SITE_FOUNDED_YEAR,
   SITE_NAME,
   SITE_TAGLINE,
   SITE_URL,
@@ -110,6 +111,7 @@ export function buildLlmsTxt(
     `> ${SITE_DESCRIPTION}`,
     "",
     `- Storefront URL: ${SITE_URL} (locale: en-GB, currency: GBP)`,
+    `- Established: ${SITE_FOUNDED_YEAR} (serving UK adult customers since ${SITE_FOUNDED_YEAR})`,
     `- Catalog Summary: ${products.length} active products across ${categories.length} collections (${priceRangeLabel(products)})`,
     `- Minimum Order: ${formatPrice(MIN_ORDER_AMOUNT)} minimum product subtotal required to place an order`,
     "- Age Policy: Strictly 18+ UK adult customers; age confirmed at checkout and valid photo ID may be required upon delivery",
@@ -177,6 +179,7 @@ export function buildLlmsFullTxt(
     "## Store Overview & Policies",
     "",
     `- **Brand Name**: ${SITE_NAME}`,
+    `- **Established**: ${SITE_FOUNDED_YEAR} (open and serving UK adult customers since ${SITE_FOUNDED_YEAR})`,
     `- **Tagline**: ${SITE_TAGLINE}`,
     `- **Storefront URL**: ${SITE_URL}`,
     "- **Locale & Currency**: English (United Kingdom, `en-GB`), Pounds Sterling (`GBP`)",

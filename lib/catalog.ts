@@ -54,6 +54,8 @@ export type Product = {
   sortOrder: number;
   categoryColor?: ColorName;
   categoryLabel?: string;
+  averageRating?: number;
+  reviewCount?: number;
 };
 
 export const FREE_SHIPPING_THRESHOLD = 50;

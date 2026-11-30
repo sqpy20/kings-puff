@@ -9,7 +9,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildMetadata({
   title: "About",
   description:
-    "Discover how Momo Eliquid crafts UK-made e-liquids, ExPod Pro pods, dosed gummies, and small-batch Kush with clear labelling and fast UK dispatch.",
+    "Discover how Momo Eliquid has crafted UK-made e-liquids, ExPod Pro pods, dosed gummies, and small-batch Kush since 2016 with clear labelling and fast UK dispatch.",
   path: "/about",
 });
 

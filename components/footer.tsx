@@ -52,6 +52,9 @@ export default async function Footer() {
                 ®
               </sup>
             </div>
+            <p className="mt-3 inline-flex h-7 items-center rounded-full border border-white/20 bg-white/10 px-3 text-[11px] font-bold tracking-[0.12em] text-lime uppercase">
+              Est. 2016 · Over a decade of UK craft
+            </p>
             <p className="mt-4.5 text-[17px] leading-7">
               Order before 2PM for same-day dispatch!
             </p>
@@ -75,7 +78,7 @@ export default async function Footer() {
         </div>
         <hr className="mt-11 border-white/20" />
         <p className="mt-3.5 text-sm leading-5.5">
-          © 2026 Momo Eliquid. All rights reserved. ·{" "}
+          © 2016–2026 Momo Eliquid. All rights reserved. ·{" "}
           <Link href="#" className="underline underline-offset-2">
             Terms
           </Link>{" "}

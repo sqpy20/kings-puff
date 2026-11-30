@@ -26,11 +26,13 @@ import {
   hasAnyPermission,
   hasPermission,
 } from "@/lib/rbac";
+import type { AdminReviewRecord, AdminReviewStats } from "@/lib/reviews";
 import CatalogTab from "./catalog-tab";
 import ConfigTab, { type AdminConfigPayload } from "./config-tab";
 import InventoryTab from "./inventory-tab";
 import OrdersTab from "./orders-tab";
 import PaymentsTab from "./payments-tab";
+import ReviewsTab from "./reviews-tab";
 import RolesTab from "./roles-tab";
 import UsersTab from "./users-tab";
 
@@ -40,6 +42,7 @@ export type AdminTabId =
   | "payments"
   | "catalog"
   | "inventory"
+  | "reviews"
   | "users"
   | "roles"
   | "config";
@@ -50,6 +53,7 @@ const TABS: { id: AdminTabId; label: string; hint: string }[] = [
   { id: "payments", label: "Payments", hint: "Payment page copy & wallets" },
   { id: "catalog", label: "Catalog", hint: "Collections & taxonomy" },
   { id: "inventory", label: "Inventory", hint: "Products, pricing & stock" },
+  { id: "reviews", label: "Reviews", hint: "Moderation & ratings" },
   { id: "users", label: "Users", hint: "Accounts, roles & access" },
   { id: "roles", label: "Roles", hint: "Roles & permission matrix" },
   { id: "config", label: "Config", hint: "Database, auth & infra" },
@@ -104,6 +108,12 @@ function TabIcon({ id }: { id: AdminTabId }) {
         <svg {...shared}>
           <path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z" />
           <path d="M3 7.5 12 12l9-4.5M12 12v9" />
+        </svg>
+      );
+    case "reviews":
+      return (
+        <svg {...shared}>
+          <polygon points="12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5" />
         </svg>
       );
     case "users":
@@ -174,6 +184,12 @@ export default function AdminShell({
               ["inventory.read", "inventory.write"],
               user.isSuperAdmin,
             );
+          case "reviews":
+            return hasAnyPermission(
+              user.permissions,
+              ["reviews.read", "reviews.write"],
+              user.isSuperAdmin,
+            );
           case "users":
             return hasAnyPermission(
               user.permissions,
@@ -211,6 +227,8 @@ export default function AdminShell({
   const latestNotifIdRef = useRef<number | null>(null);
   const [catalogs, setCatalogs] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [reviews, setReviews] = useState<AdminReviewRecord[]>([]);
+  const [reviewStats, setReviewStats] = useState<AdminReviewStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderStats, setOrderStats] = useState<AdminOrderStats | null>(null);
   const [paymentSettings, setPaymentSettings] =
@@ -252,6 +270,11 @@ export default function AdminShell({
     ["inventory.read", "overview.view"],
     user.isSuperAdmin,
   );
+  const canFetchReviews = hasAnyPermission(
+    user.permissions,
+    ["reviews.read", "reviews.write"],
+    user.isSuperAdmin,
+  );
   const canFetchUsersAndRoles = hasAnyPermission(
     user.permissions,
     ["users.read", "roles.read"],
@@ -284,6 +307,11 @@ export default function AdminShell({
     "inventory.write",
     user.isSuperAdmin,
   );
+  const canWriteReviews = hasPermission(
+    user.permissions,
+    "reviews.write",
+    user.isSuperAdmin,
+  );
   const canWriteUsers = hasPermission(
     user.permissions,
     "users.write",
@@ -305,6 +333,7 @@ export default function AdminShell({
       !canFetchPaymentSettings &&
       !canFetchCatalogs &&
       !canFetchProducts &&
+      !canFetchReviews &&
       !canFetchUsersAndRoles &&
       !canFetchConfig &&
       !user.isSuperAdmin
@@ -315,6 +344,8 @@ export default function AdminShell({
         paymentSettings: null as PaymentSettings | null,
         catalogs: [] as Category[],
         products: [] as Product[],
+        reviews: [] as AdminReviewRecord[],
+        reviewStats: null as AdminReviewStats | null,
         roles: [] as AdminRole[],
         users: [] as AdminUserRecord[],
         config: null as AdminConfigPayload | null,
@@ -337,6 +368,7 @@ export default function AdminShell({
       payJson,
       catJson,
       prodJson,
+      reviewsJson,
       rolesJson,
       usersJson,
       cfgJson,
@@ -361,6 +393,12 @@ export default function AdminShell({
       canFetchProducts
         ? (fetchJson("/api/admin/products") as Promise<{
           products?: Product[];
+        } | null>)
+        : Promise.resolve(null),
+      canFetchReviews
+        ? (fetchJson("/api/admin/reviews") as Promise<{
+          reviews?: AdminReviewRecord[];
+          stats?: AdminReviewStats;
         } | null>)
         : Promise.resolve(null),
       canFetchUsersAndRoles
@@ -389,6 +427,7 @@ export default function AdminShell({
       (canFetchPaymentSettings && !payJson) ||
       (canFetchCatalogs && !catJson) ||
       (canFetchProducts && !prodJson) ||
+      (canFetchReviews && !reviewsJson) ||
       (canFetchUsersAndRoles && (!rolesJson || !usersJson)) ||
       (canFetchConfig && !cfgJson)
     ) {
@@ -401,6 +440,8 @@ export default function AdminShell({
       paymentSettings: payJson?.paymentSettings ?? null,
       catalogs: Array.isArray(catJson?.catalogs) ? catJson.catalogs : [],
       products: Array.isArray(prodJson?.products) ? prodJson.products : [],
+      reviews: Array.isArray(reviewsJson?.reviews) ? reviewsJson.reviews : [],
+      reviewStats: reviewsJson?.stats ?? null,
       roles: Array.isArray(rolesJson?.roles) ? rolesJson.roles : [],
       users: Array.isArray(usersJson?.users) ? usersJson.users : [],
       config: cfgJson,
@@ -414,6 +455,7 @@ export default function AdminShell({
     canFetchPaymentSettings,
     canFetchCatalogs,
     canFetchProducts,
+    canFetchReviews,
     canFetchUsersAndRoles,
     canFetchConfig,
     user.isSuperAdmin,
@@ -432,6 +474,8 @@ export default function AdminShell({
       setPaymentSettings(data.paymentSettings);
       setCatalogs(data.catalogs);
       setProducts(data.products);
+      setReviews(data.reviews);
+      setReviewStats(data.reviewStats);
       setRoles(data.roles);
       setUsers(data.users);
       setConfig(data.config);
@@ -460,6 +504,8 @@ export default function AdminShell({
         setPaymentSettings(data.paymentSettings);
         setCatalogs(data.catalogs);
         setProducts(data.products);
+        setReviews(data.reviews);
+        setReviewStats(data.reviewStats);
         setRoles(data.roles);
         setUsers(data.users);
         setConfig(data.config);
@@ -613,8 +659,10 @@ export default function AdminShell({
   const canOpenPaymentsTab = allowedTabs.some((t) => t.id === "payments");
   const canOpenCatalogTab = allowedTabs.some((t) => t.id === "catalog");
   const canOpenInventoryTab = allowedTabs.some((t) => t.id === "inventory");
+  const canOpenReviewsTab = allowedTabs.some((t) => t.id === "reviews");
   const pendingOrdersCount =
     (orderStats?.pendingCount ?? 0) + (orderStats?.submittedCount ?? 0);
+  const pendingReviewsCount = reviewStats?.pending ?? 0;
 
   const { items: paginatedNotifications, safePage: safeNotifPage } =
     paginateItems(notifications, notifPage, 6);
@@ -641,7 +689,9 @@ export default function AdminShell({
                   ? String(catalogs.length)
                   : tab.id === "inventory" && canFetchProducts
                     ? String(products.length)
-                    : tab.id === "users" && canFetchUsersAndRoles
+                    : tab.id === "reviews" && canFetchReviews
+                      ? String(reviewStats?.total ?? reviews.length)
+                      : tab.id === "users" && canFetchUsersAndRoles
                       ? String(users.length)
                       : tab.id === "roles" && canFetchUsersAndRoles
                         ? String(roles.length)
@@ -837,6 +887,18 @@ export default function AdminShell({
                     {lowStockProducts.length} low stock
                   </button>
                 )}
+              {canOpenReviewsTab &&
+                pendingReviewsCount > 0 &&
+                effectiveTab !== "reviews" && (
+                  <button
+                    type="button"
+                    onClick={() => selectTab("reviews")}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-full border-2 border-ink bg-lime px-3 text-[11px] font-extrabold text-ink sm:h-9 sm:px-3.5 sm:text-xs"
+                  >
+                    {pendingReviewsCount} pending review
+                    {pendingReviewsCount === 1 ? "" : "s"}
+                  </button>
+                )}
               {user.isSuperAdmin && (
                 <div ref={notifContainerRef} className="relative">
                   <button
@@ -988,7 +1050,9 @@ export default function AdminShell({
                       ? String(catalogs.length)
                       : tab.id === "inventory" && canFetchProducts
                         ? String(products.length)
-                        : tab.id === "users" && canFetchUsersAndRoles
+                        : tab.id === "reviews" && canFetchReviews
+                          ? String(reviewStats?.total ?? reviews.length)
+                          : tab.id === "users" && canFetchUsersAndRoles
                           ? String(users.length)
                           : tab.id === "roles" && canFetchUsersAndRoles
                             ? String(roles.length)
@@ -1399,6 +1463,15 @@ export default function AdminShell({
               catalogs={catalogs}
               products={products}
               canWrite={canWriteInventory}
+              onMutated={fetchAll}
+              onFlash={onFlash}
+            />
+          ) : effectiveTab === "reviews" ? (
+            <ReviewsTab
+              reviews={reviews}
+              stats={reviewStats}
+              products={products}
+              canWrite={canWriteReviews}
               onMutated={fetchAll}
               onFlash={onFlash}
             />

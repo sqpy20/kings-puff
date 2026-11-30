@@ -16,6 +16,7 @@ const BATCH_SIZE = 8;
 
 const sorts = {
   featured: "Featured",
+  "rating-desc": "Highest Rated",
   "price-asc": "Price: Low to High",
   "price-desc": "Price: High to Low",
   "name-asc": "Name: A to Z",
@@ -100,6 +101,11 @@ export default function CollectionBrowser({
     if (sort === "featured") return filtered;
     return [...filtered].sort((a, b) => {
       switch (sort) {
+        case "rating-desc":
+          return (
+            (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
+            (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+          );
         case "price-asc":
           return a.price - b.price;
         case "price-desc":
@@ -248,8 +254,13 @@ export default function CollectionBrowser({
         </div>
       ) : (
         <ul className="mt-6 grid grid-cols-2 gap-4 lg:mt-[32px] lg:grid-cols-4 lg:gap-5 xl:gap-[26px]">
-          {shown.map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {shown.map((p, index) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              priority={index === 0}
+              eager={index === 1}
+            />
           ))}
         </ul>
       )}

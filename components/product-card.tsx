@@ -8,6 +8,7 @@ import {
 } from "@/lib/catalog";
 import { isOptimizableImage } from "@/lib/media";
 import AddToBag from "./add-to-bag";
+import { StarRating } from "./star-rating";
 
 export const badgeClass: Record<Badge, string> = {
   "New arrival": "bg-lime",
@@ -20,10 +21,14 @@ export function ProductArt({
   product,
   sizes = "(min-width: 1024px) 25vw, 50vw",
   className = "object-cover",
+  priority = false,
+  eager = false,
 }: {
   product: Product;
   sizes?: string;
   className?: string;
+  priority?: boolean;
+  eager?: boolean;
 }) {
   return (
     <Image
@@ -31,6 +36,9 @@ export function ProductArt({
       alt={product.name}
       fill
       sizes={sizes}
+      preload={priority}
+      loading={priority || eager ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       unoptimized={!isOptimizableImage(product.image)}
       className={className}
     />
@@ -40,10 +48,14 @@ export function ProductArt({
 export default function ProductCard({
   product,
   meta = product.meta,
+  priority = false,
+  eager = false,
 }: {
   product: Product;
   /** Override the catalogue text, e.g. to prefix the category name. */
   meta?: string;
+  priority?: boolean;
+  eager?: boolean;
 }) {
   const color = product.categoryColor ?? "pink";
   const href = `/products/${product.id}`;
@@ -61,6 +73,8 @@ export default function ProductCard({
         )}
         <ProductArt
           product={product}
+          priority={priority}
+          eager={eager}
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>
@@ -79,6 +93,17 @@ export default function ProductCard({
         <p className="mt-[7px] line-clamp-3 text-[13px] leading-[22px] text-[#666] sm:text-sm sm:leading-[22px]">
           {meta}
         </p>
+        {product.reviewCount && product.reviewCount > 0 && product.averageRating ? (
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-ink/80">
+            <StarRating rating={product.averageRating} size="sm" />
+            <span className="tabular-nums">
+              {product.averageRating.toFixed(1)}
+            </span>
+            <span className="font-medium text-[#666]">
+              ({product.reviewCount})
+            </span>
+          </div>
+        ) : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5 pt-[17px]">
           <span className="text-lg font-medium sm:text-[22px]">
             {formatPrice(product.price)}

@@ -15,11 +15,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: {
-    inlineCss: true,
-  },
   images: {
     formats: ["image/avif", "image/webp"],
+    imageSizes: [64, 128, 256, 384],
+    deviceSizes: [640, 828, 1080, 1200, 1920],
     minimumCacheTTL: 2592000,
     remotePatterns: [
       {

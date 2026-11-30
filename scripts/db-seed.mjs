@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
+import { buildProductReviews } from "./seed-reviews-data.mjs";
 
 function loadLocalEnv() {
   const cwd = process.cwd();
@@ -1051,6 +1052,8 @@ const SEED_ROLES = [
       "catalog.write",
       "inventory.read",
       "inventory.write",
+      "reviews.read",
+      "reviews.write",
       "users.read",
       "users.write",
       "roles.read",
@@ -1246,6 +1249,31 @@ async function main() {
         ON public.admin_notifications (created_at DESC);
     `);
 
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS public.product_reviews (
+        id BIGSERIAL PRIMARY KEY,
+        product_id TEXT NOT NULL REFERENCES public.products(id) ON UPDATE CASCADE ON DELETE CASCADE,
+        author_name TEXT NOT NULL,
+        author_email TEXT NOT NULL DEFAULT '',
+        rating SMALLINT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+        title TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+        verified_purchase BOOLEAN NOT NULL DEFAULT false,
+        admin_reply TEXT NOT NULL DEFAULT '',
+        admin_replied_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_product_reviews_product_status
+        ON public.product_reviews (product_id, status, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_product_reviews_status_created
+        ON public.product_reviews (status, created_at DESC);
+    `);
+
     for (const c of SEED_CATALOGS) {
       await client.query(
         `INSERT INTO public.catalogs (slug, label, short, description, color, sort_order)
@@ -1324,6 +1352,89 @@ async function main() {
       );
     }
 
+    const existingProductsRes = await client.query(`
+      SELECT id, name, category_slug, meta, details
+      FROM public.products
+      ORDER BY sort_order ASC, created_at ASC
+    `);
+    const existingReviewsRes = await client.query(`
+      SELECT product_id, author_name, status
+      FROM public.product_reviews
+    `);
+
+    const existingAuthorSet = new Set(
+      existingReviewsRes.rows.map(
+        (r) => `${r.product_id}::${r.author_name.toLowerCase()}`,
+      ),
+    );
+    const existingApprovedCounts = new Map();
+    const existingPendingSet = new Set();
+    for (const r of existingReviewsRes.rows) {
+      if (r.status === "approved") {
+        existingApprovedCounts.set(
+          r.product_id,
+          (existingApprovedCounts.get(r.product_id) ?? 0) + 1,
+        );
+      } else if (r.status === "pending") {
+        existingPendingSet.add(r.product_id);
+      }
+    }
+
+    const reviewGroups = buildProductReviews(existingProductsRes.rows);
+    const rowsToInsert = [];
+
+    for (const group of reviewGroups) {
+      let approvedCount = existingApprovedCounts.get(group.productId) ?? 0;
+      for (const r of group.candidates) {
+        const key = `${r.product_id}::${r.author_name.toLowerCase()}`;
+        if (existingAuthorSet.has(key)) continue;
+
+        if (r.status === "pending") {
+          if (existingPendingSet.has(r.product_id)) continue;
+          existingPendingSet.add(r.product_id);
+        } else if (r.status === "approved") {
+          if (approvedCount >= group.targetApproved) continue;
+          approvedCount++;
+        }
+
+        existingAuthorSet.add(key);
+        rowsToInsert.push(r);
+      }
+    }
+
+    const BATCH_SIZE = 100;
+    for (let offset = 0; offset < rowsToInsert.length; offset += BATCH_SIZE) {
+      const batch = rowsToInsert.slice(offset, offset + BATCH_SIZE);
+      const values = [];
+      const placeholders = batch.map((r, idx) => {
+        const base = idx * 10;
+        const daysAgo = Number.isInteger(r.daysAgo) ? r.daysAgo : 15;
+        values.push(
+          r.product_id,
+          r.author_name,
+          r.author_email,
+          r.rating,
+          r.title,
+          r.body,
+          r.status,
+          r.verified_purchase,
+          r.admin_reply,
+          daysAgo,
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9}, CASE WHEN $${base + 9} <> '' THEN NOW() - ($${base + 10}::int * INTERVAL '1 day') ELSE NULL END, NOW() - ($${base + 10}::int * INTERVAL '1 day'), NOW() - ($${base + 10}::int * INTERVAL '1 day'))`;
+      });
+
+      await client.query(
+        `INSERT INTO public.product_reviews (
+           product_id, author_name, author_email, rating, title, body,
+           status, verified_purchase, admin_reply, admin_replied_at,
+           created_at, updated_at
+         )
+         VALUES ${placeholders.join(", ")}`,
+        values,
+      );
+    }
+
     await client.query("COMMIT");
 
     const counts = await client.query(`
@@ -1331,7 +1442,10 @@ async function main() {
         (SELECT COUNT(*)::int FROM public.catalogs) AS catalog_count,
         (SELECT COUNT(*)::int FROM public.products) AS product_count,
         (SELECT COUNT(*)::int FROM public.admin_roles) AS role_count,
-        (SELECT COUNT(*)::int FROM public.admin_user_roles) AS user_role_count
+        (SELECT COUNT(*)::int FROM public.admin_user_roles) AS user_role_count,
+        (SELECT COUNT(*)::int FROM public.product_reviews) AS review_count,
+        (SELECT COUNT(*)::int FROM public.product_reviews WHERE status = 'approved') AS approved_review_count,
+        (SELECT COUNT(*)::int FROM public.product_reviews WHERE status = 'pending') AS pending_review_count
     `);
     console.log("Database schema & seed ready:", counts.rows[0]);
   } catch (err) {

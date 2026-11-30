@@ -20,6 +20,7 @@ const VALID_TABS: ReadonlySet<AdminTabId> = new Set([
   "payments",
   "catalog",
   "inventory",
+  "reviews",
   "users",
   "roles",
   "config",

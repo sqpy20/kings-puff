@@ -6,8 +6,10 @@ import {
   type Product,
 } from "./catalog";
 import { BRAND_LOGO_URL } from "./media";
+import type { PublicReview } from "./reviews";
 
 export const SITE_NAME = "Momo Eliquid";
+export const SITE_FOUNDED_YEAR = 2016;
 export const SITE_TAGLINE = "UK E-Liquids, Gummies & Small-Batch Kush";
 export const SITE_DESCRIPTION =
   "Shop UK-made Momo Eliquid shortfills, nic salts, ExPod Pro pods, clearly dosed THC gummies, and small-batch Kush. Order before 2PM for same-day UK dispatch.";
@@ -147,6 +149,7 @@ export function organizationJsonLd(): Record<string, unknown> {
     "@type": ["Organization", "OnlineStore"],
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    foundingDate: String(SITE_FOUNDED_YEAR),
     url: SITE_URL,
     logo: {
       "@type": "ImageObject",
@@ -159,7 +162,7 @@ export function organizationJsonLd(): Record<string, unknown> {
       name: "United Kingdom",
     },
     currenciesAccepted: "GBP",
-    priceRange: "£4.99 - £60.00",
+    priceRange: "£4.99 - £1650.00",
     hasMerchantReturnPolicy: {
       "@type": "MerchantReturnPolicy",
       applicableCountry: "GB",
@@ -212,7 +215,10 @@ export function breadcrumbJsonLd(
   };
 }
 
-export function productJsonLd(product: Product): Record<string, unknown> {
+export function productJsonLd(
+  product: Product,
+  reviews?: readonly PublicReview[],
+): Record<string, unknown> {
   const url = absoluteUrl(`/products/${product.id}`);
   const availability =
     product.stockQty <= 0
@@ -220,6 +226,18 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       : product.stockQty <= LOW_STOCK_THRESHOLD
         ? "https://schema.org/LimitedAvailability"
         : "https://schema.org/InStock";
+
+  const reviewCount = product.reviewCount ?? reviews?.length ?? 0;
+  const averageRating =
+    product.averageRating ??
+    (reviews && reviews.length > 0
+      ? Number(
+          (
+            reviews.reduce((sum, item) => sum + item.rating, 0) /
+            reviews.length
+          ).toFixed(1),
+        )
+      : 0);
 
   return {
     "@context": "https://schema.org",
@@ -242,6 +260,37 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       name: d.label,
       value: d.value,
     })),
+    ...(reviewCount > 0 && averageRating > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: averageRating.toFixed(1),
+            reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+    ...(reviews && reviews.length > 0
+      ? {
+          review: reviews.slice(0, 10).map((item) => ({
+            "@type": "Review",
+            author: {
+              "@type": "Person",
+              name: item.authorName,
+            },
+            datePublished: item.createdAt.slice(0, 10),
+            ...(item.title ? { name: item.title } : {}),
+            reviewBody: item.body,
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: item.rating,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          })),
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url,

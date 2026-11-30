@@ -6,6 +6,7 @@ import Footer from "@/components/footer";
 import JsonLd from "@/components/json-ld";
 import Nav from "@/components/nav";
 import { getCatalogBySlug, getCatalogs, getProducts } from "@/lib/catalog-data";
+import { getApprovedReviewsForCollection } from "@/lib/reviews-data";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -50,10 +51,11 @@ async function CategoryContent({
   params: Promise<{ category: string }>;
 }) {
   const slug = (await params).category;
-  const [category, categories, list] = await Promise.all([
+  const [category, categories, list, reviewData] = await Promise.all([
     getCatalogBySlug(slug),
     getCatalogs(),
     getProducts(slug),
+    getApprovedReviewsForCollection(slug),
   ]);
   if (!category) notFound();
 
@@ -73,6 +75,8 @@ async function CategoryContent({
         category={category}
         categories={categories}
         products={list}
+        reviews={reviewData.reviews}
+        reviewSummary={reviewData.summary}
       />
     </>
   );

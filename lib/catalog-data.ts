@@ -37,6 +37,8 @@ type ProductRow = {
   sort_order: number;
   category_color?: string | null;
   category_label?: string | null;
+  average_rating?: number | string | null;
+  review_count?: number | string | null;
 };
 
 export class CatalogDataError extends Error {
@@ -95,6 +97,8 @@ function mapCatalogRow(row: CatalogRow): Category {
 
 function mapProductRow(row: ProductRow): Product {
   const badge = toBadge(row.badge);
+  const reviewCount = Number(row.review_count ?? 0);
+  const averageRating = Number(row.average_rating ?? 0);
   return {
     id: row.id,
     name: row.name,
@@ -111,6 +115,7 @@ function mapProductRow(row: ProductRow): Product {
     sortOrder: Number(row.sort_order ?? 0),
     ...(row.category_color ? { categoryColor: toColor(row.category_color) } : {}),
     ...(row.category_label ? { categoryLabel: row.category_label } : {}),
+    ...(reviewCount > 0 ? { averageRating, reviewCount } : {}),
   };
 }
 
@@ -130,9 +135,20 @@ const PRODUCT_SELECT = `
     p.active,
     p.sort_order,
     c.color AS category_color,
-    c.label AS category_label
+    c.label AS category_label,
+    COALESCE(r.average_rating, 0)::float AS average_rating,
+    COALESCE(r.review_count, 0)::int AS review_count
   FROM public.products p
   LEFT JOIN public.catalogs c ON c.slug = p.category_slug
+  LEFT JOIN (
+    SELECT
+      product_id,
+      ROUND(AVG(rating)::numeric, 1)::float AS average_rating,
+      COUNT(*)::int AS review_count
+    FROM public.product_reviews
+    WHERE status = 'approved'
+    GROUP BY product_id
+  ) r ON r.product_id = p.id
 `;
 
 /** Cached public read of all storefront catalogs ordered by sort priority. */
@@ -188,7 +204,7 @@ export async function getCatalogBySlug(slug: string): Promise<Category | null> {
 export async function getProducts(categorySlug?: string): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
-  cacheTag("products");
+  cacheTag("products", "reviews");
   if (categorySlug) {
     cacheTag(`catalog:${categorySlug}`);
   }
@@ -214,7 +230,7 @@ export async function getProducts(categorySlug?: string): Promise<Product[]> {
 export async function getProductById(id: string): Promise<Product | null> {
   "use cache";
   cacheLife("minutes");
-  cacheTag("products", `product:${id}`);
+  cacheTag("products", "reviews", `product:${id}`);
 
   const db = getPool();
   const res = await db.query<ProductRow>(
@@ -229,7 +245,7 @@ export async function getProductById(id: string): Promise<Product | null> {
 export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
-  cacheTag("products");
+  cacheTag("products", "reviews");
 
   const safeLimit = Math.max(1, Math.min(24, Math.trunc(limit)));
   const db = getPool();
@@ -239,6 +255,28 @@ export async function getFeaturedProducts(limit = 4): Promise<Product[]> {
      ORDER BY p.featured DESC, p.sort_order ASC, p.created_at ASC
      LIMIT $1`,
     [safeLimit],
+  );
+  return res.rows.map(mapProductRow);
+}
+
+/** Cached public read of related products prioritizing the same collection. */
+export async function getRelatedProducts(
+  productId: string,
+  categorySlug: string,
+  limit = 4,
+): Promise<Product[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("products", "reviews", `catalog:${categorySlug}`);
+
+  const safeLimit = Math.max(1, Math.min(12, Math.trunc(limit)));
+  const db = getPool();
+  const res = await db.query<ProductRow>(
+    `${PRODUCT_SELECT}
+     WHERE p.active = true AND p.id <> $1
+     ORDER BY (p.category_slug = $2) DESC, p.featured DESC, p.sort_order ASC, p.created_at ASC
+     LIMIT $3`,
+    [productId, categorySlug, safeLimit],
   );
   return res.rows.map(mapProductRow);
 }

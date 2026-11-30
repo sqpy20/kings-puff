@@ -73,6 +73,17 @@ const MODULE_ROWS: readonly ModuleRow[] = [
     manageLabel: "Manage",
   },
   {
+    id: "reviews",
+    title: "Reviews",
+    subtitle:
+      "Customer product reviews, moderation queue, verified badges & store replies",
+    badgeColor: "bg-lime",
+    viewKey: "reviews.read",
+    viewLabel: "View",
+    manageKey: "reviews.write",
+    manageLabel: "Manage",
+  },
+  {
     id: "users",
     title: "Users",
     subtitle: "Team directory, account provisioning, role assignment & suspension",
@@ -108,6 +119,7 @@ const READ_ONLY_KEYS: PermissionKey[] = [
   "payments.read",
   "catalog.read",
   "inventory.read",
+  "reviews.read",
   "users.read",
   "roles.read",
   "config.view",
