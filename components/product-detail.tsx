@@ -9,21 +9,28 @@ import {
   productTag,
 } from "@/lib/catalog";
 import { isOptimizableImage } from "@/lib/media";
+import type { PublicReview, ReviewSummary } from "@/lib/reviews";
 import Footer from "./footer";
 import { ArrowIcon } from "./illustrations";
 import Nav from "./nav";
 import ProductCard, { badgeClass } from "./product-card";
 import ProductPurchase from "./product-purchase";
+import ProductReviews from "./product-reviews";
 import ShareBacklink from "./share-backlink";
+import { StarRating } from "./star-rating";
 
 export default function ProductDetail({
   product,
   category,
   related,
+  reviews,
+  reviewSummary,
 }: {
   product: Product;
   category: Category | null;
   related: Product[];
+  reviews: PublicReview[];
+  reviewSummary: ReviewSummary;
 }) {
   const color = category?.color ?? product.categoryColor ?? "pink";
   const tag = productTag(product);
@@ -104,6 +111,25 @@ export default function ProductDetail({
               {product.meta}
             </p>
 
+            <a
+              href="#reviews"
+              className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full border border-ink/20 bg-cream px-3 py-1 text-xs font-bold text-ink transition hover:bg-lime"
+            >
+              <StarRating
+                rating={reviewSummary.reviewCount > 0 ? reviewSummary.averageRating : 0}
+                size="sm"
+              />
+              {reviewSummary.reviewCount > 0 ? (
+                <span>
+                  {reviewSummary.averageRating.toFixed(1)} ·{" "}
+                  {reviewSummary.reviewCount}{" "}
+                  {reviewSummary.reviewCount === 1 ? "review" : "reviews"}
+                </span>
+              ) : (
+                <span>No reviews yet · Be the first</span>
+              )}
+            </a>
+
             <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <span className="text-[28px] leading-none font-extrabold sm:text-[34px]">
                 {formatPrice(product.price)}
@@ -149,6 +175,14 @@ export default function ProductDetail({
             />
           </div>
         </div>
+
+        <ProductReviews
+          id="reviews"
+          productId={product.id}
+          productName={product.name}
+          reviews={reviews}
+          summary={reviewSummary}
+        />
 
         <section className="mt-16 lg:mt-24">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">

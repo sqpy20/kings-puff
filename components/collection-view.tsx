@@ -1,19 +1,25 @@
 import Link from "next/link";
 import type { Category, Product } from "@/lib/catalog";
 import { guides } from "@/lib/guides";
+import type { PublicReview, ReviewSummary } from "@/lib/reviews";
 import CollectionBrowser from "./collection-browser";
 import Footer from "./footer";
 import Nav from "./nav";
+import ProductReviews from "./product-reviews";
 
 /** The shop page: every product, or one category when `category` is given. */
 export default function CollectionView({
   category,
   categories,
   products,
+  reviews,
+  reviewSummary,
 }: {
   category?: Category;
   categories: Category[];
   products: Product[];
+  reviews: PublicReview[];
+  reviewSummary: ReviewSummary;
 }) {
   const list = category
     ? products.filter((p) => p.category === category.slug)
@@ -63,6 +69,14 @@ export default function CollectionView({
           categories={categories}
           active={category?.slug}
           products={list}
+        />
+
+        <ProductReviews
+          id="reviews"
+          products={list}
+          categoryLabel={category?.label}
+          reviews={reviews}
+          summary={reviewSummary}
         />
 
         {matchingGuides.length > 0 && (

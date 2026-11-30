@@ -6,6 +6,7 @@ import {
   type Product,
 } from "./catalog";
 import { BRAND_LOGO_URL } from "./media";
+import type { PublicReview } from "./reviews";
 
 export const SITE_NAME = "Momo Eliquid";
 export const SITE_FOUNDED_YEAR = 2016;
@@ -214,7 +215,10 @@ export function breadcrumbJsonLd(
   };
 }
 
-export function productJsonLd(product: Product): Record<string, unknown> {
+export function productJsonLd(
+  product: Product,
+  reviews?: readonly PublicReview[],
+): Record<string, unknown> {
   const url = absoluteUrl(`/products/${product.id}`);
   const availability =
     product.stockQty <= 0
@@ -222,6 +226,18 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       : product.stockQty <= LOW_STOCK_THRESHOLD
         ? "https://schema.org/LimitedAvailability"
         : "https://schema.org/InStock";
+
+  const reviewCount = product.reviewCount ?? reviews?.length ?? 0;
+  const averageRating =
+    product.averageRating ??
+    (reviews && reviews.length > 0
+      ? Number(
+          (
+            reviews.reduce((sum, item) => sum + item.rating, 0) /
+            reviews.length
+          ).toFixed(1),
+        )
+      : 0);
 
   return {
     "@context": "https://schema.org",
@@ -244,6 +260,37 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       name: d.label,
       value: d.value,
     })),
+    ...(reviewCount > 0 && averageRating > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: averageRating.toFixed(1),
+            reviewCount,
+            bestRating: "5",
+            worstRating: "1",
+          },
+        }
+      : {}),
+    ...(reviews && reviews.length > 0
+      ? {
+          review: reviews.slice(0, 10).map((item) => ({
+            "@type": "Review",
+            author: {
+              "@type": "Person",
+              name: item.authorName,
+            },
+            datePublished: item.createdAt.slice(0, 10),
+            ...(item.title ? { name: item.title } : {}),
+            reviewBody: item.body,
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: String(item.rating),
+              bestRating: "5",
+              worstRating: "1",
+            },
+          })),
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url,

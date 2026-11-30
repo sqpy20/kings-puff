@@ -65,6 +65,20 @@ export const PERMISSIONS = [
       "Create, edit, publish/unpublish, adjust stock, upload images, and delete products",
   },
   {
+    key: "reviews.read",
+    group: "Reviews",
+    label: "View reviews",
+    description:
+      "View customer product reviews, moderation queue, and ratings",
+  },
+  {
+    key: "reviews.write",
+    group: "Reviews",
+    label: "Manage reviews",
+    description:
+      "Approve, reject, reply to, edit, add, and delete product reviews",
+  },
+  {
     key: "users.read",
     group: "Users",
     label: "View users",
@@ -113,6 +127,7 @@ export const PERMISSION_GROUPS: readonly string[] = [
   "Payments",
   "Catalog",
   "Inventory",
+  "Reviews",
   "Users",
   "Roles",
   "Config",

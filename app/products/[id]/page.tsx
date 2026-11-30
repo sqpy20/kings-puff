@@ -6,6 +6,7 @@ import JsonLd from "@/components/json-ld";
 import Nav from "@/components/nav";
 import ProductDetail from "@/components/product-detail";
 import { getCatalogBySlug, getProductById, getProducts } from "@/lib/catalog-data";
+import { getApprovedReviewsByProduct } from "@/lib/reviews-data";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -62,9 +63,10 @@ async function ProductContent({ params }: Props) {
   const product = await getProductById((await params).id);
   if (!product) notFound();
 
-  const [category, allProducts] = await Promise.all([
+  const [category, allProducts, reviewData] = await Promise.all([
     getCatalogBySlug(product.category),
     getProducts(),
+    getApprovedReviewsByProduct(product.id),
   ]);
 
   const related = [
@@ -78,7 +80,7 @@ async function ProductContent({ params }: Props) {
     <>
       <JsonLd
         data={[
-          productJsonLd(product),
+          productJsonLd(product, reviewData.reviews),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
             { name: "Products", path: "/shop" },
@@ -93,6 +95,8 @@ async function ProductContent({ params }: Props) {
         product={product}
         category={category}
         related={related}
+        reviews={reviewData.reviews}
+        reviewSummary={reviewData.summary}
       />
     </>
   );

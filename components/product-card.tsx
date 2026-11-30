@@ -8,6 +8,7 @@ import {
 } from "@/lib/catalog";
 import { isOptimizableImage } from "@/lib/media";
 import AddToBag from "./add-to-bag";
+import { StarRating } from "./star-rating";
 
 export const badgeClass: Record<Badge, string> = {
   "New arrival": "bg-lime",
@@ -79,6 +80,17 @@ export default function ProductCard({
         <p className="mt-[7px] line-clamp-3 text-[13px] leading-[22px] text-[#666] sm:text-sm sm:leading-[22px]">
           {meta}
         </p>
+        {product.reviewCount && product.reviewCount > 0 && product.averageRating ? (
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-bold text-ink/80">
+            <StarRating rating={product.averageRating} size="sm" />
+            <span className="tabular-nums">
+              {product.averageRating.toFixed(1)}
+            </span>
+            <span className="font-medium text-[#666]">
+              ({product.reviewCount})
+            </span>
+          </div>
+        ) : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5 pt-[17px]">
           <span className="text-lg font-medium sm:text-[22px]">
             {formatPrice(product.price)}

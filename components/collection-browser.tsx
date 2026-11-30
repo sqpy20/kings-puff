@@ -16,6 +16,7 @@ const BATCH_SIZE = 8;
 
 const sorts = {
   featured: "Featured",
+  "rating-desc": "Highest Rated",
   "price-asc": "Price: Low to High",
   "price-desc": "Price: High to Low",
   "name-asc": "Name: A to Z",
@@ -100,6 +101,11 @@ export default function CollectionBrowser({
     if (sort === "featured") return filtered;
     return [...filtered].sort((a, b) => {
       switch (sort) {
+        case "rating-desc":
+          return (
+            (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
+            (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+          );
         case "price-asc":
           return a.price - b.price;
         case "price-desc":
