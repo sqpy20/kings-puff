@@ -35,6 +35,7 @@ const highlights = [
 ];
 
 const badges = [
+  "Serving the UK since 2016",
   "Vapes · Gummies · Kush",
   "Same-day dispatch before 2PM",
   "18+ verified · Clear labels",
@@ -70,7 +71,7 @@ export default function Story({ priority = false }: { priority?: boolean }) {
         <div className="shell flex flex-col gap-12 pt-10 pb-12 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:pt-[79px] lg:pb-[104px]">
           <div className="lg:w-[44%]">
             <p className="text-[11.5px] leading-4 font-bold tracking-widest uppercase">
-              Inside the lineup
+              Established 2016 · Inside the lineup
             </p>
             <h2 className="mt-6 text-[40px] leading-[1.07] font-extrabold tracking-[-0.04em] sm:text-[52px] xl:text-[60px]">
               Crafted to{" "}
@@ -80,11 +81,11 @@ export default function Story({ priority = false }: { priority?: boolean }) {
               unforgettable.
             </h2>
             <p className="mt-6 max-w-[600px] text-lg leading-[1.68] xl:text-[19px]">
-              Every drop from Momo Eliquid is built for people who care about
-              flavour as much as potency. From UK-made e-liquids like our
-              signature Soda-lish shortfill and crisp Kuro Momo Fuji nic salts
-              to grab-and-go ExPod Pro pods, every blend delivers clean, layered
-              fruit notes from first pull to last.
+              Since opening in 2016, every drop from Momo Eliquid has been built
+              for people who care about flavour as much as potency. From UK-made
+              e-liquids like our signature Soda-lish shortfill and crisp Kuro
+              Momo Fuji nic salts to grab-and-go ExPod Pro pods, every blend
+              delivers clean, layered fruit notes from first pull to last.
             </p>
             <p className="mt-5 max-w-[600px] text-[17px] leading-7 text-white">
               Beyond vapes, the lineup includes sugar-dusted gummies — Blue

@@ -8,6 +8,7 @@ import {
 import { BRAND_LOGO_URL } from "./media";
 
 export const SITE_NAME = "Momo Eliquid";
+export const SITE_FOUNDED_YEAR = 2016;
 export const SITE_TAGLINE = "UK E-Liquids, Gummies & Small-Batch Kush";
 export const SITE_DESCRIPTION =
   "Shop UK-made Momo Eliquid shortfills, nic salts, ExPod Pro pods, clearly dosed THC gummies, and small-batch Kush. Order before 2PM for same-day UK dispatch.";
@@ -147,6 +148,7 @@ export function organizationJsonLd(): Record<string, unknown> {
     "@type": ["Organization", "OnlineStore"],
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    foundingDate: String(SITE_FOUNDED_YEAR),
     url: SITE_URL,
     logo: {
       "@type": "ImageObject",
