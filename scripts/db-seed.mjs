@@ -1367,28 +1367,49 @@ async function main() {
         (r) => `${r.product_id}::${r.author_name.toLowerCase()}`,
       ),
     );
-    const seedReviews = buildProductReviews(existingProductsRes.rows);
+    const existingApprovedCounts = new Map();
+    const existingPendingSet = new Set();
+    for (const r of existingReviewsRes.rows) {
+      if (r.status === "approved") {
+        existingApprovedCounts.set(
+          r.product_id,
+          (existingApprovedCounts.get(r.product_id) ?? 0) + 1,
+        );
+      } else if (r.status === "pending") {
+        existingPendingSet.add(r.product_id);
+      }
+    }
 
-    for (const r of seedReviews) {
-      const key = `${r.product_id}::${r.author_name.toLowerCase()}`;
-      if (existingAuthorSet.has(key)) continue;
+    const reviewGroups = buildProductReviews(existingProductsRes.rows);
+    const rowsToInsert = [];
 
-      const daysAgo = Number.isInteger(r.daysAgo) ? r.daysAgo : 15;
-      await client.query(
-        `INSERT INTO public.product_reviews (
-           product_id, author_name, author_email, rating, title, body,
-           status, verified_purchase, admin_reply, admin_replied_at,
-           created_at, updated_at
-         )
-         SELECT
-           p.id, $2, $3, $4, $5, $6,
-           $7, $8, $9,
-           CASE WHEN $9 <> '' THEN NOW() - ($10::int * INTERVAL '1 day') ELSE NULL END,
-           NOW() - ($10::int * INTERVAL '1 day'),
-           NOW() - ($10::int * INTERVAL '1 day')
-         FROM public.products p
-         WHERE p.id = $1`,
-        [
+    for (const group of reviewGroups) {
+      let approvedCount = existingApprovedCounts.get(group.productId) ?? 0;
+      for (const r of group.candidates) {
+        const key = `${r.product_id}::${r.author_name.toLowerCase()}`;
+        if (existingAuthorSet.has(key)) continue;
+
+        if (r.status === "pending") {
+          if (existingPendingSet.has(r.product_id)) continue;
+          existingPendingSet.add(r.product_id);
+        } else if (r.status === "approved") {
+          if (approvedCount >= group.targetApproved) continue;
+          approvedCount++;
+        }
+
+        existingAuthorSet.add(key);
+        rowsToInsert.push(r);
+      }
+    }
+
+    const BATCH_SIZE = 100;
+    for (let offset = 0; offset < rowsToInsert.length; offset += BATCH_SIZE) {
+      const batch = rowsToInsert.slice(offset, offset + BATCH_SIZE);
+      const values = [];
+      const placeholders = batch.map((r, idx) => {
+        const base = idx * 10;
+        const daysAgo = Number.isInteger(r.daysAgo) ? r.daysAgo : 15;
+        values.push(
           r.product_id,
           r.author_name,
           r.author_email,
@@ -1399,9 +1420,19 @@ async function main() {
           r.verified_purchase,
           r.admin_reply,
           daysAgo,
-        ],
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9}, CASE WHEN $${base + 9} <> '' THEN NOW() - ($${base + 10}::int * INTERVAL '1 day') ELSE NULL END, NOW() - ($${base + 10}::int * INTERVAL '1 day'), NOW() - ($${base + 10}::int * INTERVAL '1 day'))`;
+      });
+
+      await client.query(
+        `INSERT INTO public.product_reviews (
+           product_id, author_name, author_email, rating, title, body,
+           status, verified_purchase, admin_reply, admin_replied_at,
+           created_at, updated_at
+         )
+         VALUES ${placeholders.join(", ")}`,
+        values,
       );
-      existingAuthorSet.add(key);
     }
 
     await client.query("COMMIT");
