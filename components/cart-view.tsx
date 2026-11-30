@@ -7,7 +7,6 @@ import {
   removeFromCart,
   setQty,
   useCart,
-  useShipState,
 } from "@/lib/cart";
 import {
   FREE_SHIPPING_THRESHOLD,
@@ -17,7 +16,6 @@ import {
   formatPrice,
   productTag,
 } from "@/lib/catalog";
-import { states } from "@/lib/states";
 import AddToBag from "./add-to-bag";
 import { ArrowIcon, GummiesIcon } from "./illustrations";
 import { ProductArt } from "./product-card";
@@ -100,18 +98,15 @@ function Line({ product, qty }: CartLine) {
 }
 
 function Summary({ count, subtotal }: { count: number; subtotal: number }) {
-  const [state, setState] = useShipState();
   const [confirmed, setConfirmed] = useState(false);
   const [promoTried, setPromoTried] = useState(false);
   const minRemaining = Math.max(0, MIN_ORDER_AMOUNT - subtotal);
   const blocked =
     minRemaining > 0
       ? `Add ${formatPrice(minRemaining)} more (min ${formatPrice(MIN_ORDER_AMOUNT)})`
-      : !state
-        ? "Choose a delivery county to continue"
-        : !confirmed
-          ? "Confirm your age to continue"
-          : null;
+      : !confirmed
+        ? "Confirm your age to continue"
+        : null;
   const cta =
     "flex min-h-[60px] w-full items-center justify-center gap-1.5 rounded-full px-6 py-2 text-center text-lg leading-[1.4] font-bold";
 
@@ -120,19 +115,6 @@ function Summary({ count, subtotal }: { count: number; subtotal: number }) {
       <h2 className="text-[26px] leading-[1.2] font-extrabold tracking-[-0.01em] sm:text-[30px]">
         Order summary
       </h2>
-      {/* <label className="mt-6 block text-[15px] font-bold">
-        Shipping to
-        <select
-          value={state}
-          onChange={(e) => setState(e.target.value)}
-          className="mt-2.5 block h-[54px] w-full rounded-xl border-2 border-ink bg-white px-[18px] text-[17px] font-medium"
-        >
-          <option value="">Select your county / region</option>
-          {states.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label> */}
       <form
         className="mt-7 flex gap-2.5"
         onSubmit={(e) => {
