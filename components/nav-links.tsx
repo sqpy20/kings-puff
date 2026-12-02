@@ -6,7 +6,7 @@ import { navLinks } from "@/lib/nav";
 
 export function NavLinkList({ pathname }: { pathname?: string }) {
   return (
-    <nav className="hidden gap-[35px] md:flex">
+    <nav className="hidden gap-[35px] md:flex md:justify-self-center">
       {navLinks.map((l) => {
         const active = pathname !== undefined && l.match(pathname);
         return (
@@ -14,8 +14,8 @@ export function NavLinkList({ pathname }: { pathname?: string }) {
             key={l.label}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`border-b-2 pb-[5px] text-lg leading-6 font-semibold ${
-              active ? "border-ink" : "border-transparent"
+            className={`border-y-2 border-t-transparent py-1 text-lg leading-6 font-semibold whitespace-nowrap ${
+              active ? "border-b-ink" : "border-b-transparent"
             }`}
           >
             {l.label}

@@ -1077,6 +1077,30 @@ const INITIAL_USER_ROLE_MAP = [
   { email: "manager@momoeliquidz.co.uk", role_slug: "admin" },
 ];
 
+const LEGACY_VERIFY_FULL_SSL_MODES = new Set([
+  "prefer",
+  "require",
+  "verify-ca",
+]);
+
+function normalizePgConnectionString(raw) {
+  try {
+    const parsed = new URL(raw);
+    const mode = parsed.searchParams.get("sslmode")?.toLowerCase();
+    if (
+      mode &&
+      LEGACY_VERIFY_FULL_SSL_MODES.has(mode) &&
+      !parsed.searchParams.has("uselibpqcompat")
+    ) {
+      parsed.searchParams.set("sslmode", "verify-full");
+      return parsed.toString();
+    }
+  } catch {
+    // Ignore malformed URLs and let pg handle them.
+  }
+  return raw;
+}
+
 async function main() {
   loadLocalEnv();
 
@@ -1089,7 +1113,10 @@ async function main() {
     process.exit(1);
   }
 
-  const pool = new Pool({ connectionString, max: 1 });
+  const pool = new Pool({
+    connectionString: normalizePgConnectionString(connectionString),
+    max: 1,
+  });
   const client = await pool.connect();
 
   try {

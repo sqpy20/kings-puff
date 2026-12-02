@@ -3,6 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { navLinks } from "@/lib/nav";
+import {
+  SITE_INSTAGRAM_HANDLE,
+  SITE_INSTAGRAM_URL,
+  SITE_WHATSAPP_DISPLAY,
+  SITE_WHATSAPP_URL,
+} from "@/lib/seo";
+import { InstagramIcon, WhatsAppIcon } from "./illustrations";
 
 export default function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -118,11 +125,33 @@ export default function MobileNav() {
                 key={l.label}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="border-b border-ink/10 py-3.5 text-lg font-semibold last:border-0"
+                className="border-b border-ink/10 py-3.5 text-lg font-semibold last-of-type:border-0"
               >
                 {l.label}
               </Link>
             ))}
+            <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-ink/15 pt-3.5 sm:grid-cols-2">
+              <a
+                href={SITE_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-lime px-4 text-sm font-extrabold whitespace-nowrap text-ink"
+              >
+                <WhatsAppIcon className="size-4 shrink-0" />
+                <span>WhatsApp · {SITE_WHATSAPP_DISPLAY}</span>
+              </a>
+              <a
+                href={SITE_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-pink px-4 text-sm font-extrabold whitespace-nowrap text-ink"
+              >
+                <InstagramIcon className="size-4 shrink-0" />
+                <span>{SITE_INSTAGRAM_HANDLE}</span>
+              </a>
+            </div>
           </nav>
         </>
       )}

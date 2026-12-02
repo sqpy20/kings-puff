@@ -1,7 +1,7 @@
 export const faqs = [
   {
     q: "How old do I need to be?",
-    a: "You must be 18 or older to browse and order from Momo Eliquid. Age is confirmed at checkout and valid photo ID may be required upon UK delivery.",
+    a: "You must be 18 or older to browse and order from Momo Eliquid.",
   },
   {
     q: "Where do you ship and how fast is delivery?",

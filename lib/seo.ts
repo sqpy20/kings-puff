@@ -18,8 +18,12 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 export const SITE_LOCALE = "en_GB";
 export const SITE_TWITTER = "@momoeliquid";
+export const SITE_WHATSAPP_URL = "https://wa.me/447342343836";
+export const SITE_WHATSAPP_DISPLAY = "+44 7342 343836";
+export const SITE_INSTAGRAM_URL = "https://www.instagram.com/momo.eliquid/";
+export const SITE_INSTAGRAM_HANDLE = "@momo.eliquid";
 export const SOCIAL_PROFILES = [
-  "https://instagram.com/momoeliquid",
+  SITE_INSTAGRAM_URL,
   "https://x.com/momoeliquid",
 ];
 
@@ -174,6 +178,8 @@ export function organizationJsonLd(): Record<string, unknown> {
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer service",
+      telephone: "+447342343836",
+      url: SITE_WHATSAPP_URL,
       areaServed: "GB",
       availableLanguage: "English",
     },
