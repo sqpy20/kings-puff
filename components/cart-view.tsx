@@ -191,8 +191,7 @@ function Summary({ count, subtotal }: { count: number; subtotal: number }) {
         </Link>
       )}
       <p className="mt-6 text-center text-[13.5px] leading-[21px]">
-        Secure checkout · Age verification on delivery · Crypto, gift cards
-        &amp; bank transfer
+        Secure checkout · Crypto, gift cards &amp; bank transfer
       </p>
     </aside>
   );

@@ -10,7 +10,7 @@ import { breadcrumbJsonLd, buildMetadata, faqJsonLd } from "@/lib/seo";
 export const metadata: Metadata = buildMetadata({
   title: "FAQ",
   description:
-    "Answers on 18+ age verification, UK delivery times, free shipping over £50, product potency, batch testing, and returns at Momo Eliquid.",
+    "Answers on UK delivery times, free shipping over £50, product potency, batch testing, and returns at Momo Eliquid.",
   path: "/faq",
 });
 
