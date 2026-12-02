@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { getCatalogs } from "@/lib/catalog-data";
+import {
+  SITE_INSTAGRAM_HANDLE,
+  SITE_INSTAGRAM_URL,
+  SITE_WHATSAPP_DISPLAY,
+  SITE_WHATSAPP_URL,
+} from "@/lib/seo";
+import { InstagramIcon, WhatsAppIcon } from "./illustrations";
 
 type FooterLink = { label: string; href: string };
 
@@ -55,6 +62,26 @@ export default async function Footer() {
             <p className="mt-3 inline-flex h-7 items-center rounded-full border border-white/20 bg-white/10 px-3 text-[11px] font-bold tracking-[0.12em] text-lime uppercase">
               Est. 2016 · Over a decade of UK craft
             </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <a
+                href={SITE_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-lime px-4 text-sm font-extrabold text-ink transition hover:opacity-90"
+              >
+                <WhatsAppIcon className="size-4" />
+                <span>WhatsApp · {SITE_WHATSAPP_DISPLAY}</span>
+              </a>
+              <a
+                href={SITE_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-pink px-4 text-sm font-extrabold text-ink transition hover:opacity-90"
+              >
+                <InstagramIcon className="size-4" />
+                <span>{SITE_INSTAGRAM_HANDLE}</span>
+              </a>
+            </div>
             <p className="mt-4.5 text-[17px] leading-7">
               Order before 2PM for same-day dispatch!
             </p>

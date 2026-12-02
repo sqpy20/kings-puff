@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Serif } from "next/font/google";
+import { Suspense } from "react";
 import BacklinkTracker from "@/components/backlink-tracker";
+import FloatingContact from "@/components/floating-contact";
 import JsonLd from "@/components/json-ld";
 import {
   SITE_DESCRIPTION,
@@ -115,6 +117,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={organizationJsonLd()} />
         <BacklinkTracker />
         {children}
+        <Suspense fallback={null}>
+          <FloatingContact />
+        </Suspense>
         <Analytics />
         <SpeedInsights />
       </body>

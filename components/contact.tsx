@@ -1,7 +1,13 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { ArrowIcon } from "./illustrations";
+import {
+  SITE_INSTAGRAM_HANDLE,
+  SITE_INSTAGRAM_URL,
+  SITE_WHATSAPP_DISPLAY,
+  SITE_WHATSAPP_URL,
+} from "@/lib/seo";
+import { ArrowIcon, InstagramIcon, WhatsAppIcon } from "./illustrations";
 
 const field =
   "mt-2 block w-full rounded-xl border-2 border-ink bg-white px-[18px] text-[17px] font-normal placeholder:text-ink/40";
@@ -76,8 +82,55 @@ export default function Contact({ padTop = false }: { padTop?: boolean }) {
           </h2>
           <p className="mt-4 max-w-155 text-[17px] leading-7">
             Questions about an order, a product or lab results? Send us a note
-            and we&apos;ll get back to you. support@momoeliquidz.co.uk
+            or message us directly on WhatsApp, Instagram, or email.
           </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <a
+              href={SITE_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-lime px-4 py-3.5 text-ink transition hover:-translate-y-0.5"
+            >
+              <WhatsAppIcon className="size-5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold tracking-[0.08em] uppercase">
+                  WhatsApp
+                </p>
+                <p className="truncate text-sm font-extrabold sm:text-base">
+                  {SITE_WHATSAPP_DISPLAY}
+                </p>
+              </div>
+            </a>
+            <a
+              href={SITE_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-pink px-4 py-3.5 text-ink transition hover:-translate-y-0.5"
+            >
+              <InstagramIcon className="size-5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold tracking-[0.08em] uppercase">
+                  Instagram
+                </p>
+                <p className="truncate text-sm font-extrabold sm:text-base">
+                  {SITE_INSTAGRAM_HANDLE}
+                </p>
+              </div>
+            </a>
+            <a
+              href="mailto:support@momoeliquidz.co.uk"
+              className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-cream px-4 py-3.5 text-ink transition hover:-translate-y-0.5"
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold tracking-[0.08em] uppercase">
+                  Email support
+                </p>
+                <p className="truncate text-sm font-extrabold sm:text-base">
+                  support@momoeliquidz.co.uk
+                </p>
+              </div>
+            </a>
+          </div>
           <form
             onSubmit={onSubmit}
             className="mt-8 grid gap-5 sm:grid-cols-2"

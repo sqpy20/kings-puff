@@ -2,6 +2,30 @@ import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
 
+const LEGACY_VERIFY_FULL_SSL_MODES = new Set([
+  "prefer",
+  "require",
+  "verify-ca",
+]);
+
+function normalizePgConnectionString(raw) {
+  try {
+    const parsed = new URL(raw);
+    const mode = parsed.searchParams.get("sslmode")?.toLowerCase();
+    if (
+      mode &&
+      LEGACY_VERIFY_FULL_SSL_MODES.has(mode) &&
+      !parsed.searchParams.has("uselibpqcompat")
+    ) {
+      parsed.searchParams.set("sslmode", "verify-full");
+      return parsed.toString();
+    }
+  } catch {
+    // Ignore malformed URLs and let pg handle them.
+  }
+  return raw;
+}
+
 function loadLocalEnv() {
   const cwd = process.cwd();
   for (const filename of [".env.local", ".env"]) {
@@ -133,7 +157,10 @@ async function main() {
     console.log(`User ${email} already exists in Neon Auth; promoting to admin.`);
   }
 
-  const pool = new Pool({ connectionString: dbUrl, max: 1 });
+  const pool = new Pool({
+    connectionString: normalizePgConnectionString(dbUrl),
+    max: 1,
+  });
   try {
     const result = await pool.query(
       `UPDATE neon_auth."user"

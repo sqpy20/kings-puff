@@ -17,6 +17,31 @@ export type AdminDbStats = {
   error?: string;
 };
 
+const LEGACY_VERIFY_FULL_SSL_MODES = new Set([
+  "prefer",
+  "require",
+  "verify-ca",
+]);
+
+/** Explicitly selects `verify-full` for legacy sslmode aliases to avoid pg v9 warnings. */
+function normalizePgConnectionString(raw: string): string {
+  try {
+    const parsed = new URL(raw);
+    const mode = parsed.searchParams.get("sslmode")?.toLowerCase();
+    if (
+      mode &&
+      LEGACY_VERIFY_FULL_SSL_MODES.has(mode) &&
+      !parsed.searchParams.has("uselibpqcompat")
+    ) {
+      parsed.searchParams.set("sslmode", "verify-full");
+      return parsed.toString();
+    }
+  } catch {
+    // Return malformed URLs untouched so pg raises its standard error.
+  }
+  return raw;
+}
+
 const globalForPg = globalThis as typeof globalThis & {
   __momoPgPool?: Pool;
 };
@@ -29,7 +54,7 @@ export function getPool(): Pool {
       throw new Error("DATABASE_URL is not configured.");
     }
     globalForPg.__momoPgPool = new Pool({
-      connectionString,
+      connectionString: normalizePgConnectionString(connectionString),
       max: 5,
       idleTimeoutMillis: 10_000,
     });
