@@ -152,8 +152,7 @@ export default function ProductDetail({
             />
 
             <p className="mt-6 rounded-2xl bg-sand px-4 py-3.5 text-sm leading-6 font-semibold">
-              Order before 2PM for same-day UK dispatch · 18+ ID verification on
-              delivery.
+              Order before 2PM for same-day UK dispatch.
             </p>
 
             <dl className="mt-6 grid grid-cols-2 gap-3">

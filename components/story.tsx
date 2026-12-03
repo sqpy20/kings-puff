@@ -38,7 +38,7 @@ const badges = [
   "Serving the UK since 2016",
   "Vapes · Gummies · Kush",
   "Same-day dispatch before 2PM",
-  "18+ verified · Clear labels",
+  "Clear potency & batch labels",
 ];
 
 // Repeating wavy edge in the section colour; `flip` turns it into the bottom

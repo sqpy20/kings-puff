@@ -36,7 +36,7 @@ export default function AgeGate() {
           <Link href="#" className="underline underline-offset-2">
             Privacy Policy
           </Link>
-          . ID is verified again at checkout.
+          .
         </>
       }
     >
